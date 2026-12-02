@@ -1,0 +1,559 @@
+/* All styling for the Animator app. Its code only attaches class names. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+:root {
+  --bg: #07080d;
+  --panel: #0c0d16;
+  --raised: #151727;
+  --raised-hover: #1f2238;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.13);
+  --text: #eef0f7;
+  --muted: #a6acc0;
+  --faint: #6d7389;
+  --accent: #ff7aa8;
+  --accent-deep: #e5447f;
+  --accent-2: #8b6cff;
+  --accent-soft: rgba(229, 68, 127, 0.2);
+  --canvas: #05050b;
+  --danger: #ff8f8f;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --radius: 10px;
+}
+
+body {
+  background: var(--bg);
+  color-scheme: dark;
+}
+
+/* ── Layout: two columns ─────────────────────────────────────────────────── */
+
+.app {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Left column: the code editor. */
+.code-col {
+  width: 40%;
+  min-width: 320px;
+  max-width: 680px;
+  flex-shrink: 0;
+  display: flex;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* The code column stays in the DOM when collapsed, so CodeMirror keeps its
+   state; hiding it gives the right column the full width. */
+.app.code-hidden .code-col { display: none; }
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+
+.icon-btn,
+.text-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.icon-btn { width: 34px; }
+.text-btn { padding: 0 12px 0 9px; }
+.icon-btn:hover,
+.text-btn:hover {
+  background: var(--raised-hover);
+  border-color: var(--line-strong);
+}
+.icon-btn:active,
+.text-btn:active { transform: translateY(1px); }
+
+/* While a video is being recorded, the Video button turns red and its dot
+   pulses, so it is clear that pressing it again stops the recording. */
+.record-btn.recording {
+  color: #ff8f8f;
+  background: rgba(255, 107, 107, 0.1);
+  border-color: rgba(255, 107, 107, 0.45);
+}
+.record-btn.recording:hover {
+  background: rgba(255, 107, 107, 0.16);
+  border-color: rgba(255, 107, 107, 0.6);
+}
+.record-btn.recording .icon { animation: record-pulse 1.2s ease-in-out infinite; }
+@keyframes record-pulse {
+  50% { opacity: 0.35; }
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+:is(button, select, input, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Code panel (left column) ───────────────────────────────────────────── */
+
+.code-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 52px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.code-title {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Wrapper holding the editor. */
+.code-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+/* CodeMirror mount node: grows to fill the panel. */
+.code-editor {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: #0c0f18;
+}
+.code-editor .cm-editor { width: 100%; height: 100%; }
+
+/* Collapsible reference of the built-ins available to draw functions. */
+.reference {
+  margin: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.reference[open] {
+  max-height: 46%;
+  overflow: auto;
+}
+.reference-summary {
+  padding: 9px 14px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+.reference-summary:hover { color: var(--text); }
+.reference-body {
+  padding: 2px 14px 12px;
+  border-top: 1px solid var(--line);
+}
+.reference-group { margin-top: 10px; }
+.reference-group-title {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+.reference-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 2px 0;
+}
+.reference-sig {
+  color: #9fd8ef;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.reference-desc { color: var(--muted); font-size: 12px; }
+
+/* ── Animation column (right): toolbar, canvas, controls ────────────────── */
+
+.anim-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  /* A hairline in the five colors of the palette, under the toolbar. */
+  background:
+    linear-gradient(90deg, #2f7df6, #e5447f, #12a98a, #e08a00, #7a56e0) bottom / 100% 1px
+      no-repeat,
+    var(--panel);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 4px 0 0;
+  font-weight: 650;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+/* A small glowing mark next to the name. */
+.brand-mark {
+  width: 12px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #ffd1e1, #ff7aa8 42%, #8b6cff);
+  box-shadow: 0 0 12px rgba(229, 68, 127, 0.75);
+}
+.button-group { display: inline-flex; gap: 6px; }
+.spacer { flex: 1; }
+
+.drawing-select {
+  height: 34px;
+  min-width: 150px;
+  max-width: 240px;
+  padding: 0 34px 0 12px;
+  background: var(--raised)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238b90a3' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E")
+    no-repeat right 8px center / 18px;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.drawing-select:hover { background-color: var(--raised-hover); }
+.drawing-select option { background: var(--panel); color: var(--text); }
+
+/* The animation fills a centred square that fits the area around it. */
+.canvas-area {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background:
+    radial-gradient(closest-side, rgba(139, 108, 255, 0.05), transparent),
+    var(--bg);
+  container-type: size;
+}
+
+/* A centred square that fits the (possibly non-square) animation area. Give your
+   <canvas> this class, so that drawings aren't stretched. Its background is
+   painted under the drawing, so a saved PNG matches the page. */
+.canvas {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  background: var(--canvas);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+/* The current code's parse or evaluation error, over the bottom of the canvas. */
+/* Lined up with the canvas: .canvas-area is a size container, and its padding
+   lies outside the cq box. */
+.error-box {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(min(100cqw, 100cqh) - 32px);
+  bottom: calc(18px + (100cqh - min(100cqw, 100cqh)) / 2 + 16px);
+  max-height: 40%;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 120, 120, 0.35);
+  border-radius: var(--radius);
+  background: rgba(36, 12, 18, 0.94);
+  backdrop-filter: blur(6px);
+  color: var(--danger);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── Controls (bottom of the right column) ──────────────────────────────── */
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.timeline-row,
+.slider-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+}
+.timeline-row { flex-wrap: nowrap; gap: 14px; }
+.time-readout {
+  min-width: 8.5em;
+  text-align: right;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.control-name {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.control-value {
+  min-width: 3.2em;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The "auto" button beside shape_slider. While it is on, the slider moves by
+   itself, and the button glows so it is clear that pressing it again stops it. */
+.sweep-btn {
+  height: 24px;
+  margin-left: -12px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.sweep-btn:hover { color: var(--text); background: var(--raised-hover); }
+.sweep-btn[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 10px rgba(229, 68, 127, 0.45);
+}
+
+.hints {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: pre;
+}
+.hints kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin: 0 1px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Sliders: a thin track with a round, softly glowing thumb. */
+input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 150px;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"].timeline { flex: 1; width: auto; min-width: 0; }
+input[type="range"]:disabled { opacity: 0.35; cursor: default; }
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--raised-hover);
+}
+/* canvas.mjs sets --played as the clock runs, so the played part shows. */
+input[type="range"].timeline::-webkit-slider-runnable-track {
+  background:
+    linear-gradient(90deg, var(--accent-deep), var(--accent-2)) 0 / var(--played, 0%)
+      100% no-repeat,
+    var(--raised-hover);
+}
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--raised-hover);
+}
+input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 0 10px rgba(229, 68, 127, 0.55);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 0 10px rgba(229, 68, 127, 0.55);
+}
+
+/* ── Small screens: stack the code above the animation ──────────────────── */
+
+@media (max-width: 820px) {
+  .app { flex-direction: column; }
+  .code-col {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: 40%;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .code-col { height: 34%; }
+  .canvas-area { padding: 10px; }
+  .error-box { bottom: calc(10px + (100cqh - min(100cqw, 100cqh)) / 2 + 12px); }
+  .hints { display: none; }
+  .brand { display: none; }
+  /* The menu takes the room that is left, so a long name never pushes the
+     buttons off the screen. */
+  .menu { flex: 1; min-width: 0; display: flex; }
+  .menu .drawing-select { width: 100%; max-width: none; text-overflow: ellipsis; }
+  .drawing-select { min-width: 0; flex: 1; font-size: 16px; }
+  .text-btn { width: 34px; padding: 0; }
+  .btn-label { display: none; }
+  .toolbar { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; }
+  .spacer { display: none; }
+  .controls { padding: 8px 12px 10px; gap: 4px; }
+  .slider-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    gap: 0 12px;
+    align-items: center;
+  }
+  .sweep-btn { margin-left: 0; }
+  .control { display: contents; }
+  .slider-row input[type="range"] { width: 100%; }
+}
+
+/* ── Touch screens: bigger targets for fingers ──────────────────────────── */
+
+@media (pointer: coarse) {
+  .icon-btn { width: 42px; height: 42px; }
+  .text-btn,
+  .drawing-select { height: 42px; }
+  .controls input[type="range"] { height: 36px; }
+  .sweep-btn { height: 32px; padding: 0 14px; }
+}
+@media (pointer: coarse) and (max-width: 820px) {
+  .text-btn { width: 42px; }
+}
+
+/* ── Toast: a short status message, such as "Link copied" ───────────────── */
+
+/* It sits outside .app, under the toolbar's right end where Share is. */
+.toast {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  z-index: 10;
+  max-width: min(calc(100vw - 32px), 420px);
+  padding: 10px 14px;
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.toast.show {
+  opacity: 1;
+  transform: none;
+}
+@media (max-width: 820px) {
+  .toast { top: 12px; right: 12px; max-width: calc(100vw - 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast { transform: none; transition: opacity 0.2s; }
+  .record-btn.recording .icon { animation: none; }
+}
+
+/* Phones keep the drawing menu wide enough to read; videos are recorded on a
+   bigger screen. */
+@media (max-width: 520px) {
+  .record-btn { display: none; }
+}
